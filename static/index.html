@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Industry AI Pattern</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+  <!-- Login Screen -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full">
+      <div class="text-center mb-8">
+        <h1 class="text-2xl font-bold text-slate-800">My Industry AI Pattern</h1>
+        <p class="text-slate-500 mt-2">منصة تصميم الباترونات الذكية</p>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">المفتاح الرئيسي</label>
+          <input id="master-key" type="password" 
+                 class="w-full border border-slate-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none"
+                 placeholder="أدخل المفتاح الرئيسي" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">اسم الجهاز (اختياري)</label>
+          <input id="device-name" type="text" 
+                 class="w-full border border-slate-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none"
+                 placeholder="مثال: هاتف الورشة" />
+        </div>
+        <button onclick="doLogin()" 
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition">
+          دخول
+        </button>
+        <p id="login-error" class="text-red-600 text-sm text-center hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app-screen" class="hidden">
+    <!-- Header -->
+    <header class="bg-slate-900 text-white shadow-lg">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold">My Industry AI Pattern</h1>
+          <p class="text-slate-400 text-sm">الجهاز رقم <span id="device-number">-</span></p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="admin-badge" class="hidden bg-amber-500 text-xs px-2 py-1 rounded">Admin</span>
+          <button onclick="logout()" class="text-slate-300 hover:text-white text-sm">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
+      <div class="max-w-7xl mx-auto px-4">
+        <div class="flex gap-1 overflow-x-auto py-2 text-sm">
+          <button onclick="showView('dashboard')" class="nav-btn px-4 py-2 rounded-lg font-medium whitespace-nowrap" data-view="dashboard">لوحة التحكم</button>
+          <button onclick="showView('projects')" class="nav-btn px-4 py-2 rounded-lg font-medium whitespace-nowrap" data-view="projects">المشاريع</button>
+          <button onclick="showView('upload-images')" class="nav-btn px-4 py-2 rounded-lg font-medium whitespace-nowrap" data-view="upload-images">رفع صور</button>
+          <button onclick="showView('upload-3d')" class="nav-btn px-4 py-2 rounded-lg font-medium whitespace-nowrap" data-view="upload-3d">رفع 3D</button>
+          <button onclick="showView('knowledge')" class="nav-btn px-4 py-2 rounded-lg font-medium whitespace-nowrap admin-only hidden" data-view="knowledge">قاعدة المعرفة</button>
+          <button onclick="showView('pattern')" class="nav-btn px-4 py-2 rounded-lg font-medium whitespace-nowrap" data-view="pattern">مولّد الباترون</button>
+          <button onclick="showView('body-profiles')" class="nav-btn px-4 py-2 rounded-lg font-medium whitespace-nowrap" data-view="body-profiles">قياسات الجسم</button>
+          <button onclick="showView('admin')" class="nav-btn px-4 py-2 rounded-lg font-medium whitespace-nowrap admin-only hidden" data-view="admin">الإدارة</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Content -->
+    <main class="max-w-7xl mx-auto px-4 py-6">
+      <!-- Dashboard -->
+      <div id="view-dashboard" class="view">
+        <h2 class="text-2xl font-bold text-slate-800 mb-6">لوحة التحكم</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div class="bg-white rounded-xl shadow p-5">
+            <p class="text-slate-500 text-sm">المشاريع</p>
+            <p id="stat-projects" class="text-3xl font-bold text-blue-600">0</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-5">
+            <p class="text-slate-500 text-sm">الصور</p>
+            <p id="stat-images" class="text-3xl font-bold text-emerald-600">0</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-5">
+            <p class="text-slate-500 text-sm">نماذج 3D</p>
+            <p id="stat-models3d" class="text-3xl font-bold text-violet-600">0</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-5 admin-only hidden">
+            <p class="text-slate-500 text-sm">الأجهزة</p>
+            <p id="stat-devices" class="text-3xl font-bold text-amber-600">0</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl shadow p-6">
+          <h3 class="font-semibold text-lg mb-4">إجراءات سريعة</h3>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="showView('projects'); document.getElementById('new-project-form').classList.remove('hidden')" 
+                    class="bg-blue-600 text-white px-5 py-2.5 rounded-lg hover:bg-blue-700">+ مشروع جديد</button>
+            <button onclick="showView('upload-images')" class="bg-emerald-600 text-white px-5 py-2.5 rounded-lg hover:bg-emerald-700">رفع صور</button>
+            <button onclick="showView('upload-3d')" class="bg-violet-600 text-white px-5 py-2.5 rounded-lg hover:bg-violet-700">رفع نموذج 3D</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Projects -->
+      <div id="view-projects" class="view hidden">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-2xl font-bold text-slate-800">المشاريع</h2>
+          <button onclick="document.getElementById('new-project-form').classList.toggle('hidden')" 
+                  class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">+ جديد</button>
+        </div>
+        <div id="new-project-form" class="hidden bg-white rounded-xl shadow p-6 mb-6">
+          <h3 class="font-semibold mb-4">إنشاء مشروع جديد</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <input id="proj-name" placeholder="اسم المشروع *" class="border rounded-lg px-4 py-2" />
+            <input id="proj-client" placeholder="اسم العميل" class="border rounded-lg px-4 py-2" />
+            <input id="proj-type" placeholder="نوع الملابس (قميص، بنطلون...)" class="border rounded-lg px-4 py-2" />
+            <input id="proj-desc" placeholder="وصف" class="border rounded-lg px-4 py-2" />
+          </div>
+          <button onclick="createProject()" class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg">حفظ</button>
+        </div>
+        <div id="projects-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Upload Images -->
+      <div id="view-upload-images" class="view hidden">
+        <h2 class="text-2xl font-bold text-slate-800 mb-6">رفع الصور</h2>
+        <div class="bg-white rounded-xl shadow p-6 mb-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">نوع الصورة</label>
+              <select id="img-type" class="w-full border rounded-lg px-3 py-2">
+                <option value="front">أمامية</option>
+                <option value="back">خلفية</option>
+                <option value="side">جانبية</option>
+                <option value="details">تفاصيل</option>
+                <option value="collar">ياقة</option>
+                <option value="sleeve">أكمام</option>
+                <option value="pocket">جيوب</option>
+                <option value="pleat">ثنيات</option>
+                <option value="seam">خياطة</option>
+                <option value="mannequin">على مانكان</option>
+                <option value="pattern_paper">باترون ورقي</option>
+                <option value="pieces">قطع منفصلة</option>
+                <option value="other">أخرى</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">ربط بمشروع (اختياري)</label>
+              <select id="img-project" class="w-full border rounded-lg px-3 py-2">
+                <option value="">— بدون مشروع —</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">ملاحظات</label>
+              <input id="img-notes" class="w-full border rounded-lg px-3 py-2" placeholder="اختياري" />
+            </div>
+          </div>
+          <div class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center">
+            <input type="file" id="img-file" accept=".jpg,.jpeg,.png,.webp,image/*" multiple class="hidden" onchange="handleImageSelect(event)" />
+            <button onclick="document.getElementById('img-file').click()" class="bg-emerald-600 text-white px-6 py-3 rounded-lg hover:bg-emerald-700">
+              اختر الصور أو التقط من الكاميرا
+            </button>
+            <p class="text-slate-500 text-sm mt-2">JPG, PNG, WEBP — يمكن رفع عدة صور</p>
+          </div>
+          <div id="img-preview" class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+        </div>
+        <div id="images-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Upload 3D -->
+      <div id="view-upload-3d" class="view hidden">
+        <h2 class="text-2xl font-bold text-slate-800 mb-6">رفع نموذج ثلاثي الأبعاد</h2>
+        <div class="bg-white rounded-xl shadow p-6 mb-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">نوع النموذج</label>
+              <select id="model3d-type" class="w-full border rounded-lg px-3 py-2">
+                <option value="garment">ملابس</option>
+                <option value="mannequin">مانكان</option>
+                <option value="body">جسم بشري</option>
+                <option value="pattern_piece">قطعة باترون</option>
+                <option value="other">أخرى</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">ربط بمشروع</label>
+              <select id="model3d-project" class="w-full border rounded-lg px-3 py-2">
+                <option value="">— بدون مشروع —</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">ملاحظات</label>
+              <input id="model3d-notes" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+          </div>
+          <div class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center">
+            <input type="file" id="model3d-file" accept=".glb,.gltf,.obj,.stl,.ply" class="hidden" onchange="handle3DSelect(event)" />
+            <button onclick="document.getElementById('model3d-file').click()" class="bg-violet-600 text-white px-6 py-3 rounded-lg hover:bg-violet-700">
+              اختر ملف 3D
+            </button>
+            <p class="text-slate-500 text-sm mt-2">GLB, GLTF, OBJ, STL, PLY</p>
+          </div>
+        </div>
+        <div id="models3d-list" class="space-y-3"></div>
+      </div>
+
+      
+      <!-- Knowledge Base -->
+      <div id="view-knowledge" class="view hidden">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-2xl font-bold text-slate-800">قاعدة المعرفة — نماذج الملابس</h2>
+          <button onclick="document.getElementById('kb-new-form').classList.toggle('hidden')" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">+ نموذج جديد</button>
+        </div>
+        <div id="kb-new-form" class="hidden bg-white rounded-xl shadow p-6 mb-6">
+          <h3 class="font-semibold mb-4">إنشاء نموذج ملابس مرجعي</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <input id="kb-name" placeholder="اسم النموذج *" class="border rounded-lg px-4 py-2" />
+            <input id="kb-category" placeholder="الفئة (رجالي، نسائي...)" class="border rounded-lg px-4 py-2" />
+            <input id="kb-type" placeholder="نوع الملابس (قميص، بنطلون...)" class="border rounded-lg px-4 py-2" />
+            <input id="kb-desc" placeholder="وصف" class="border rounded-lg px-4 py-2" />
+          </div>
+          <button onclick="createKBModel()" class="mt-4 bg-indigo-600 text-white px-6 py-2 rounded-lg">حفظ</button>
+        </div>
+        <div id="kb-models-list" class="space-y-3"></div>
+        <!-- Detail panel -->
+        <div id="kb-detail" class="hidden mt-8 bg-white rounded-xl shadow p-6">
+          <div class="flex justify-between items-start mb-4">
+            <div>
+              <h3 id="kb-detail-title" class="text-xl font-bold"></h3>
+              <p id="kb-detail-meta" class="text-sm text-slate-500"></p>
+            </div>
+            <div class="flex gap-2">
+              <select id="kb-status" onchange="updateKBStatus()" class="border rounded-lg px-3 py-1 text-sm">
+                <option value="draft">Draft</option>
+                <option value="in_progress">In Progress</option>
+                <option value="pending_validation">Pending Validation</option>
+                <option value="validated">Validated</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <button onclick="closeKBDetail()" class="text-slate-500 text-sm">إغلاق</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div>
+              <h4 class="font-semibold mb-2">قطع الباترون</h4>
+              <div class="flex gap-2 mb-2">
+                <select id="kb-piece-preset" class="border rounded-lg px-2 py-1 text-sm flex-1"></select>
+                <button onclick="addKBPiece()" class="bg-slate-800 text-white px-3 py-1 rounded text-sm">إضافة</button>
+              </div>
+              <div id="kb-pieces-list" class="space-y-1 text-sm"></div>
+            </div>
+            <div>
+              <h4 class="font-semibold mb-2">قواعد البناء</h4>
+              <div class="flex gap-2 mb-2 flex-wrap">
+                <input id="kb-rule-name" placeholder="اسم القاعدة" class="border rounded px-2 py-1 text-sm flex-1" />
+                <select id="kb-rule-type" class="border rounded px-2 py-1 text-sm">
+                  <option value="seam">Seam</option>
+                  <option value="dart">Dart</option>
+                  <option value="pleat">Pleat</option>
+                  <option value="ease">Ease</option>
+                  <option value="collar">Collar</option>
+                  <option value="sleeve">Sleeve</option>
+                  <option value="seam_allowance">Seam Allowance</option>
+                  <option value="other">Other</option>
+                </select>
+                <button onclick="addKBRule()" class="bg-slate-800 text-white px-3 py-1 rounded text-sm">إضافة</button>
+              </div>
+              <div id="kb-rules-list" class="space-y-1 text-sm"></div>
+            </div>
+          </div>
+          <div class="mt-6">
+            <h4 class="font-semibold mb-2">رفع باترون مرجعي (PDF / DXF / SVG / صورة)</h4>
+            <input type="file" id="kb-pattern-file" accept=".pdf,.dxf,.svg,.jpg,.jpeg,.png,.webp" class="text-sm" />
+            <button onclick="uploadKBPattern()" class="ml-2 bg-indigo-600 text-white px-3 py-1 rounded text-sm">رفع</button>
+            <div id="kb-pattern-files" class="mt-2 space-y-1 text-sm"></div>
+          </div>
+        </div>
+      </div>
+
+      
+      <!-- Phase 4: Pattern Generator -->
+      <div id="view-pattern" class="view hidden">
+        <h2 class="text-2xl font-bold text-slate-800 mb-4">مولّد الباترون البارامتري — قميص أساسي</h2>
+        <p class="text-slate-500 text-sm mb-4">محرك هندسي حقيقي (ليس ذكاء اصطناعي). غيّر القياسات وأعد الحساب فوراً.</p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Controls -->
+          <div class="bg-white rounded-xl shadow p-4 space-y-3 lg:col-span-1">
+            <div class="flex gap-2 flex-wrap mb-2">
+              <button onclick="loadPreset('regular_m')" class="text-xs bg-slate-100 px-2 py-1 rounded">متوسط رجالي</button>
+              <button onclick="loadPreset('slim_m')" class="text-xs bg-slate-100 px-2 py-1 rounded">ضيق</button>
+              <button onclick="loadPreset('relaxed_m')" class="text-xs bg-slate-100 px-2 py-1 rounded">واسع</button>
+              <button onclick="loadPreset('regular_w')" class="text-xs bg-slate-100 px-2 py-1 rounded">نسائي</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-sm">
+              <label>الصدر<input id="p-chest" type="number" step="0.5" value="100" class="w-full border rounded px-2 py-1"/></label>
+              <label>الخصر<input id="p-waist" type="number" step="0.5" value="90" class="w-full border rounded px-2 py-1"/></label>
+              <label>الورك<input id="p-hips" type="number" step="0.5" value="100" class="w-full border rounded px-2 py-1"/></label>
+              <label>طول الظهر<input id="p-back" type="number" step="0.5" value="75" class="w-full border rounded px-2 py-1"/></label>
+              <label>طول الأمام<input id="p-front" type="number" step="0.5" value="72" class="w-full border rounded px-2 py-1"/></label>
+              <label>عرض الكتف<input id="p-shoulder" type="number" step="0.5" value="15" class="w-full border rounded px-2 py-1"/></label>
+              <label>عرض الظهر<input id="p-across" type="number" step="0.5" value="38" class="w-full border rounded px-2 py-1"/></label>
+              <label>محيط الرقبة<input id="p-neck" type="number" step="0.5" value="40" class="w-full border rounded px-2 py-1"/></label>
+              <label>طول الكم<input id="p-sleeve" type="number" step="0.5" value="62" class="w-full border rounded px-2 py-1"/></label>
+              <label>محيط الذراع<input id="p-arm" type="number" step="0.5" value="32" class="w-full border rounded px-2 py-1"/></label>
+              <label>محيط المعصم<input id="p-wrist" type="number" step="0.5" value="22" class="w-full border rounded px-2 py-1"/></label>
+              <label>عمق حردة الإبط<input id="p-armhole" type="number" step="0.5" value="22" class="w-full border rounded px-2 py-1"/></label>
+            </div>
+            <label class="text-sm block">القصة
+              <select id="p-fit" class="w-full border rounded px-2 py-1">
+                <option value="slim">Slim</option>
+                <option value="regular" selected>Regular</option>
+                <option value="relaxed">Relaxed</option>
+              </select>
+            </label>
+            <button onclick="generatePattern()" class="w-full bg-blue-600 text-white py-2.5 rounded-lg font-semibold hover:bg-blue-700">توليد الباترون</button>
+            <div id="pattern-meta" class="text-xs text-slate-500"></div>
+          </div>
+
+          <!-- SVG preview -->
+          <div class="bg-white rounded-xl shadow p-3 lg:col-span-2 overflow-auto" style="min-height:360px">
+            <div id="pattern-svg" class="w-full overflow-auto text-center">
+              <p class="text-slate-400 py-20">اضغط «توليد الباترون» لعرض النتيجة</p>
+            </div>
+            <div id="pattern-pieces-info" class="mt-3 text-sm text-right space-y-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Body Profiles -->
+      <div id="view-body-profiles" class="view hidden">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-2xl font-bold text-slate-800">ملفات قياسات الجسم</h2>
+          <button onclick="document.getElementById('bp-form').classList.toggle('hidden')" class="bg-teal-600 text-white px-4 py-2 rounded-lg">+ ملف جديد</button>
+        </div>
+        <div id="bp-form" class="hidden bg-white rounded-xl shadow p-6 mb-6">
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <input id="bp-name" placeholder="الاسم *" class="border rounded-lg px-3 py-2" />
+            <input id="bp-chest" type="number" step="0.1" placeholder="محيط الصدر (سم)" class="border rounded-lg px-3 py-2" />
+            <input id="bp-waist" type="number" step="0.1" placeholder="محيط الخصر" class="border rounded-lg px-3 py-2" />
+            <input id="bp-hips" type="number" step="0.1" placeholder="محيط الورك" class="border rounded-lg px-3 py-2" />
+            <input id="bp-shoulders" type="number" step="0.1" placeholder="عرض الكتفين" class="border rounded-lg px-3 py-2" />
+            <input id="bp-back" type="number" step="0.1" placeholder="طول الظهر" class="border rounded-lg px-3 py-2" />
+            <input id="bp-arm" type="number" step="0.1" placeholder="طول الكم" class="border rounded-lg px-3 py-2" />
+            <input id="bp-height" type="number" step="0.1" placeholder="الطول الكلي" class="border rounded-lg px-3 py-2" />
+          </div>
+          <button onclick="createBodyProfile()" class="mt-4 bg-teal-600 text-white px-6 py-2 rounded-lg">حفظ</button>
+        </div>
+        <div id="bp-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Admin -->
+      <div id="view-admin" class="view hidden">
+        <h2 class="text-2xl font-bold text-slate-800 mb-6">لوحة الإدارة</h2>
+        <div id="admin-stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"></div>
+        <div class="bg-white rounded-xl shadow p-6">
+          <h3 class="font-semibold mb-4">الأجهزة المسجلة</h3>
+          <div id="devices-list" class="overflow-x-auto"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Viewer — My Industry AI Pattern</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; background: #1e293b; font-family: system-ui, sans-serif; }
+    #canvas-container { width: 100vw; height: 100vh; }
+    #info {
+      position: absolute; top: 12px; left: 12px; background: rgba(15,23,42,0.85);
+      color: #e2e8f0; padding: 12px 16px; border-radius: 10px; font-size: 13px;
+      max-width: 280px; backdrop-filter: blur(8px);
+    }
+    #info h2 { font-size: 14px; margin-bottom: 6px; color: #94a3b8; }
+    #controls {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    }
+    #controls button {
+      background: #334155; color: white; border: none; padding: 8px 14px;
+      border-radius: 8px; cursor: pointer; font-size: 13px;
+    }
+    #controls button:hover { background: #475569; }
+    #loading {
+      position: absolute; inset: 0; display: flex; align-items: center;
+      justify-content: center; color: #94a3b8; font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">Loading 3D model...</div>
+  <div id="canvas-container"></div>
+  <div id="info">
+    <h2>Model Info</h2>
+    <div id="info-content">—</div>
+  </div>
+  <div id="controls">
+    <button onclick="resetCamera()">Reset View</button>
+    <button onclick="toggleAxes()">Axes</button>
+    <button onclick="toggleWireframe()">Wireframe</button>
+    <button onclick="window.close()">Close</button>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+    import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
+
+    const container = document.getElementById('canvas-container');
+    const loadingEl = document.getElementById('loading');
+    const infoEl = document.getElementById('info-content');
+
+    // Get model ID from URL
+    const modelId = window.location.pathname.split('/').pop();
+    const token = localStorage.getItem('miap_token');
+
+    // Scene setup
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1e293b);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.01, 1000);
+    camera.position.set(2, 2, 3);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+    dir.position.set(5, 10, 7);
+    scene.add(dir);
+    const dir2 = new THREE.DirectionalLight(0xffffff, 0.3);
+    dir2.position.set(-5, 2, -5);
+    scene.add(dir2);
+
+    // Axes helper
+    let axesHelper = new THREE.AxesHelper(1.5);
+    scene.add(axesHelper);
+    let showAxes = true;
+    let wireframeMode = false;
+    let currentMesh = null;
+
+    window.toggleAxes = () => {
+      showAxes = !showAxes;
+      axesHelper.visible = showAxes;
+    };
+
+    window.toggleWireframe = () => {
+      wireframeMode = !wireframeMode;
+      if (currentMesh) {
+        currentMesh.traverse(c => {
+          if (c.isMesh && c.material) {
+            c.material.wireframe = wireframeMode;
+          }
+        });
+      }
+    };
+
+    window.resetCamera = () => {
+      if (currentMesh) {
+        const box = new THREE.Box3().setFromObject(currentMesh);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        camera.position.set(center.x + maxDim, center.y + maxDim * 0.6, center.z + maxDim);
+        controls.target.copy(center);
+        controls.update();
+      }
+    };
+
+    function fitCamera(object) {
+      const box = new THREE.Box3().setFromObject(object);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+      const distance = maxDim * 2.2;
+      camera.position.set(center.x + distance * 0.7, center.y + distance * 0.5, center.z + distance * 0.7);
+      controls.target.copy(center);
+      controls.update();
+      // Scale axes to model
+      axesHelper.scale.setScalar(maxDim * 0.6);
+      axesHelper.position.copy(center);
+    }
+
+    async function loadModel() {
+      try {
+        // First get metadata
+        const metaRes = await fetch(`/api/models3d/${modelId}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+        if (!metaRes.ok) throw new Error('Failed to load model metadata');
+        const meta = await metaRes.json();
+
+        infoEl.innerHTML = `
+          <strong>${meta.original_filename}</strong><br>
+          Format: ${meta.file_format.toUpperCase()}<br>
+          Type: ${meta.model_type}<br>
+          Vertices: ${meta.vertex_count ?? '—'}<br>
+          Faces: ${meta.face_count ?? '—'}<br>
+          ${meta.dimensions ? `Size: ${meta.dimensions.x?.toFixed(2)} × ${meta.dimensions.y?.toFixed(2)} × ${meta.dimensions.z?.toFixed(2)}` : ''}
+        `;
+
+        const url = `/api/models3d/${modelId}/file`;
+        const format = meta.file_format.toLowerCase();
+
+        let object;
+
+        if (format === 'glb' || format === 'gltf') {
+          const loader = new GLTFLoader();
+          const gltf = await loader.loadAsync(url);
+          object = gltf.scene;
+        } else if (format === 'obj') {
+          const loader = new OBJLoader();
+          object = await loader.loadAsync(url);
+        } else if (format === 'stl') {
+          const loader = new STLLoader();
+          const geometry = await loader.loadAsync(url);
+          const material = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.1, roughness: 0.7 });
+          object = new THREE.Mesh(geometry, material);
+        } else if (format === 'ply') {
+          const loader = new PLYLoader();
+          const geometry = await loader.loadAsync(url);
+          geometry.computeVertexNormals();
+          const material = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.1, roughness: 0.7 });
+          object = new THREE.Mesh(geometry, material);
+        } else {
+          throw new Error('Unsupported format in viewer: ' + format);
+        }
+
+        // Ensure materials
+        object.traverse(c => {
+          if (c.isMesh) {
+            if (!c.material) {
+              c.material = new THREE.MeshStandardMaterial({ color: 0x94a3b8 });
+            }
+            if (Array.isArray(c.material)) {
+              c.material.forEach(m => { m.side = THREE.DoubleSide; });
+            } else {
+              c.material.side = THREE.DoubleSide;
+            }
+          }
+        });
+
+        scene.add(object);
+        currentMesh = object;
+        fitCamera(object);
+        loadingEl.style.display = 'none';
+
+      } catch (err) {
+        loadingEl.textContent = 'Error: ' + err.message;
+        console.error(err);
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    loadModel();
+    animate();
+  </script>
+</body>
+</html>

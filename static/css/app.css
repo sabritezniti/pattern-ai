@@ -1,0 +1,23 @@
+/* My Industry AI Pattern - additional styles */
+
+.nav-btn {
+  color: #475569;
+  transition: all 0.15s;
+}
+.nav-btn:hover {
+  background: #f1f5f9;
+}
+
+.view {
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Mobile friendly file inputs */
+input[type="file"] {
+  max-width: 100%;
+}

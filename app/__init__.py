@@ -1,0 +1,1 @@
+# My Industry AI Pattern package
